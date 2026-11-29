@@ -107,6 +107,7 @@ jobs:
             --max-scale 1 \
             --min-scale 1 \
             --cpu 0.125 \
-            --memory 0.25G
+            --memory 0.25G \
+            --env-from-configmap prod-envs
 
           ibmcloud ce app get --name "${CE_APP_NAME}"

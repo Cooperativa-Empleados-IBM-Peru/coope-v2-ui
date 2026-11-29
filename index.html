@@ -1239,32 +1239,12 @@
         <div style="width:100%;max-width:420px">
           <div style="width:56px;height:56px;border-radius:0;background:#0043ce;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;margin-bottom:24px">S</div>
 
-          <!-- TAB SWITCHER -->
-          <div style="display:flex;background:#f4f4f4;border-radius:0;padding:4px;margin-bottom:26px;max-width:280px">
-            <div onClick="{{ setLoginTabSocio }}" style="{{ loginTabSocioStyle }}">Socio</div>
-            <div onClick="{{ setLoginTabAdmin }}" style="{{ loginTabAdminStyle }}">Administrador</div>
-          </div>
-
-          <sc-if value="{{ !isLoginTabAdmin }}" hint-placeholder-val="{{ true }}">
-          <h1 style="font-size:34px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px">Login Socios</h1>
-          <p style="font-size:16px;color:#52606d;margin-bottom:30px">Accede con tu IBMid corporativo.</p>
+          <h1 style="font-size:34px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px">Iniciar sesión</h1>
+          <p style="font-size:16px;color:#52606d;margin-bottom:30px">Accede con tu IBMid corporativo. Si tu perfil es de administrador, las opciones de administración se habilitan automáticamente.</p>
           <a onClick="{{ goOidcLogin }}" style="display:block;width:100%;background:#161616;color:#fff;text-align:center;text-decoration:none;border:none;border-radius:0;padding:16px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Ingresar con IBMid</a>
-          </sc-if>
-
-          <sc-if value="{{ isLoginTabAdmin }}" hint-placeholder-val="{{ false }}">
-          <h1 style="font-size:34px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px">Login Administrador</h1>
-          <p style="font-size:16px;color:#52606d;margin-bottom:30px">Acceso para editar anuncios, proveedores, productos, préstamos, historia y tasas de interés.</p>
-          <label style="display:block;font-size:13px;font-weight:600;color:#3b4653;margin-bottom:7px">Usuario</label>
-          <input type="text" placeholder="admin" value="{{ adminUser }}" onInput="{{ onAdminUser }}" style="width:100%;border:1px solid #d9dee4;border-radius:0;padding:14px;font-size:15px;font-family:inherit;outline:none;margin-bottom:18px" style-focus="border:1px solid #0043ce;box-shadow:0 0 0 3px #edf5ff">
-          <label style="display:block;font-size:13px;font-weight:600;color:#3b4653;margin-bottom:7px">Contraseña</label>
-          <input type="password" placeholder="••••••••" value="{{ adminPass }}" onInput="{{ onAdminPass }}" style="width:100%;border:1px solid #d9dee4;border-radius:0;padding:14px;font-size:15px;font-family:inherit;outline:none;margin-bottom:22px" style-focus="border:1px solid #0043ce;box-shadow:0 0 0 3px #edf5ff">
-          </sc-if>
 
           <sc-if value="{{ loginError }}" hint-placeholder-val="{{ false }}">
-            <p style="color:#da1e28;font-size:14px;font-weight:600;margin-bottom:18px">{{ loginError }}</p>
-          </sc-if>
-          <sc-if value="{{ isLoginTabAdmin }}" hint-placeholder-val="{{ false }}">
-          <button onClick="{{ loginSubmit }}" style="width:100%;background:#0043ce;color:#fff;border:none;border-radius:0;padding:16px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Ingresar</button>
+            <p style="color:#da1e28;font-size:14px;font-weight:600;margin-top:18px">{{ loginError }}</p>
           </sc-if>
           <p style="text-align:center;font-size:14px;color:#52606d;margin-top:20px">¿No tienes cuenta? <a onClick="{{ goRegistro }}" style="cursor:pointer;font-weight:600">Regístrate</a></p>
         </div>
@@ -1780,9 +1760,9 @@ class Component extends DCLogic {
     simTipo: "hipotecario", ingreso: 6000,
     draft: "", feed: "todos",
     login: { user: "", pass: "" }, loginError: "", simView: "mensual",
-    loginTab: "socio", adminLogin: { user: "", pass: "" }, auth: { role: null, token: null }, socio: null, socioSource: "",
+    auth: { role: null, token: null }, socio: null, socioSource: "",
     // Paste your deployed backend URL here (e.g. the Code Engine app URL from backend/README.md).
-    // Leave empty to keep running in local-only demo mode (admin/cooperativa2026, nothing persists).
+    // Required for administrator login: there is no local/offline admin credential.
     apiBase: "https://coop-api.2dfzriph4wl8.us-south.codeengine.appdomain.cloud",
     apiError: "",
     lastUpdatedAt: "2026-08-03T00:00:00-05:00",
@@ -1955,14 +1935,10 @@ class Component extends DCLogic {
 
       console.log("[oidc] auth loaded from backend:", data);
 
-      // Backend (DB2) flags administrators directly via ISADMIN: true
-      const isAdminUser = !!(data && (
-        (data.socio && (data.socio.ISADMIN === true || data.socio.ISADMIN === "true" || data.socio.ISADMIN === 1)) ||
-        data.isAdmin === true ||
-        data.role === "admin"
-      ));
-
-      console.log("[oidc] admin check:", { isAdminUser, isSocioAdmin: data?.socio?.ISADMIN });
+      // El perfil Admin viene del backend, que lo valida contra la vista
+      // VWCOOPEADMINS (db2). Es solo informativo para la UI: el backend vuelve
+      // a validarlo en cada endpoint admin.
+      const isAdminUser = !!(data && data.isAdmin === true);
 
       this.setState({
         auth: { role: isAdminUser ? "admin" : "socio", token: null },
@@ -2390,58 +2366,7 @@ class Component extends DCLogic {
       socioNacionLabel: this.state.socio ? catalogLabel("NACION_OPTS", this.state.socio.NACION) : "—",
       socioSaveMsg: this.state.profileSaveMsg || "",
 
-      isLoginTabAdmin: this.state.loginTab === "admin",
-      setLoginTabSocio: ()=>this.setState({loginTab:"socio", loginError:""}),
-      setLoginTabAdmin: ()=>this.setState({loginTab:"admin", loginError:""}),
-      loginTabSocioStyle: "flex:1;text-align:center;padding:9px 14px;border-radius:0;font-size:14px;font-weight:700;cursor:pointer;background:"+(this.state.loginTab==="socio"?"#fff":"transparent")+";color:"+(this.state.loginTab==="socio"?"#161616":"#8b95a1")+";box-shadow:"+(this.state.loginTab==="socio"?"0 1px 4px rgba(15,36,56,0.12)":"none"),
-      loginTabAdminStyle: "flex:1;text-align:center;padding:9px 14px;border-radius:0;font-size:14px;font-weight:700;cursor:pointer;background:"+(this.state.loginTab==="admin"?"#fff":"transparent")+";color:"+(this.state.loginTab==="admin"?"#161616":"#8b95a1")+";box-shadow:"+(this.state.loginTab==="admin"?"0 1px 4px rgba(15,36,56,0.12)":"none"),
-
-      loginUser: this.state.login.user, loginPass: this.state.login.pass,
-      onLoginUser: (e)=>this.setState(s=>({login:{...s.login,user:e.target.value}})),
-      onLoginPass: (e)=>this.setState(s=>({login:{...s.login,pass:e.target.value}})),
-      adminUser: this.state.adminLogin.user, adminPass: this.state.adminLogin.pass,
-      onAdminUser: (e)=>this.setState(s=>({adminLogin:{...s.adminLogin,user:e.target.value}})),
-      onAdminPass: (e)=>this.setState(s=>({adminLogin:{...s.adminLogin,pass:e.target.value}})),
       loginError: this.state.loginError,
-      loginSubmit: async ()=>{
-        if(this.state.loginTab==="admin"){
-          const a = this.state.adminLogin;
-          if(!a.user.trim()||!a.pass.trim()){ this.setState({loginError:"Ingresa el usuario y la contraseña de administrador."}); return; }
-
-          const base = (this.state.apiBase || "").replace(/\/$/, "");
-          if(base){
-            try{
-              const res = await fetch(base + "/api/auth/login", {
-                method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ user: a.user.trim(), pass: a.pass })
-              });
-              const body = await res.json().catch(()=>({}));
-              if(!res.ok){ this.setState({loginError: body.error || "Usuario o contraseña de administrador incorrectos."}); return; }
-              this.setState({loginError:"", auth:{role:"admin", token: body.token}});
-              await this.loadContent();
-              await this.loadPendingChanges();
-              await this.loadBatchHistory();
-              this.go("socios");
-            }catch(e){
-              this.setState({loginError:"No se pudo conectar con el backend. Revisa apiBase en el estado del componente."});
-            }
-            return;
-          }
-
-          if(a.user.trim()==="admin" && a.pass==="cooperativa2026"){
-            this.setState({loginError:"", auth:{role:"admin", token:null}});
-            await this.loadPendingChanges();
-            await this.loadBatchHistory();
-            this.go("socios");
-            return;
-          }
-          this.setState({loginError:"Usuario o contraseña de administrador incorrectos. (Modo demo local: admin / cooperativa2026)"});
-          return;
-        }
-        const l = this.state.login;
-        if(!l.user.trim()||!l.pass.trim()){ this.setState({loginError:"Ingresa tu DNI o correo y tu contraseña."}); return; }
-        this.setState({loginError:"Prototipo: este formulario aún no está conectado al sistema real de socios."});
-      },
 
       showPrefs: this.state.showPrefs,
       goSocioPerfil: ()=>{ this.setState({showProfile:false, showPrefs:false}); this.go("socio-perfil"); },

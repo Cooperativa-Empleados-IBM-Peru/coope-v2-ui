@@ -1313,7 +1313,7 @@
           <h1 style="font-size:34px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px">Login Administrador</h1>
           <p style="font-size:16px;color:#52606d;margin-bottom:30px">Acceso para editar anuncios, proveedores y tasas de interés.</p>
           <label style="display:block;font-size:13px;font-weight:600;color:#3b4653;margin-bottom:7px">Usuario</label>
-          <input type="text" placeholder="admin" value="{{ adminUser }}" onInput="{{ onAdminUser }}" style="width:100%;border:1px solid #d9dee4;border-radius:0;padding:14px;font-size:15px;font-family:inherit;outline:none;margin-bottom:18px" style-focus="border:1px solid #0043ce;box-shadow:0 0 0 3px #edf5ff">
+          <input type="text" placeholder="Usuario" value="{{ adminUser }}" onInput="{{ onAdminUser }}" style="width:100%;border:1px solid #d9dee4;border-radius:0;padding:14px;font-size:15px;font-family:inherit;outline:none;margin-bottom:18px" style-focus="border:1px solid #0043ce;box-shadow:0 0 0 3px #edf5ff">
           <label style="display:block;font-size:13px;font-weight:600;color:#3b4653;margin-bottom:7px">Contraseña</label>
           <input type="password" placeholder="••••••••" value="{{ adminPass }}" onInput="{{ onAdminPass }}" style="width:100%;border:1px solid #d9dee4;border-radius:0;padding:14px;font-size:15px;font-family:inherit;outline:none;margin-bottom:22px" style-focus="border:1px solid #0043ce;box-shadow:0 0 0 3px #edf5ff">
           </sc-if>
@@ -1512,7 +1512,7 @@ class Component extends DCLogic {
     loginTab: "socio", adminLogin: { user: "", pass: "" }, auth: { role: null, token: null },
     socioSession: null, socioForm: emptySocioForm(), socioError: "", socioSuccess: "",
     // Paste your deployed backend URL here (e.g. the Code Engine app URL from backend/README.md).
-    // Leave empty to keep running in local-only demo mode (admin/cooperativa2026, nothing persists).
+    // Required for administrator login: there is no local/offline admin credential.
     apiBase: "https://coop-api.2dfzriph4wl8.us-south.codeengine.appdomain.cloud",
     apiError: "",
     lastUpdatedAt: "2026-08-03T00:00:00-05:00",
@@ -1818,14 +1818,7 @@ class Component extends DCLogic {
             return;
           }
 
-          if(a.user.trim()==="admin" && a.pass==="cooperativa2026"){
-            this.setState({loginError:"", auth:{role:"admin", token:null}});
-            await this.loadPendingChanges();
-            await this.loadBatchHistory();
-            this.go("anuncios");
-            return;
-          }
-          this.setState({loginError:"Usuario o contraseña de administrador incorrectos. (Modo demo local: admin / cooperativa2026)"});
+          this.setState({loginError:"El backend no está configurado (apiBase). No se puede iniciar sesión como administrador."});
           return;
         }
         const l = this.state.login;
